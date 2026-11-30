@@ -1,0 +1,54 @@
+name: Update store download stats
+
+# Pulls the previous days' download numbers from App Store Connect and the
+# Google Play stats bucket, then commits src/downloads.json so the next
+# Pages deploy publishes fresh counters. Both stores lag by a few days, so
+# a nightly cadence is enough; there is nothing "live" to catch up to.
+on:
+  schedule:
+    # 10:30 UTC daily (05:30 Toronto in winter).
+    - cron: "30 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: store-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Collect and publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          # The collector is dependency-free, so no npm ci is needed.
+
+      - name: Collect store stats
+        run: node scripts/collect-store-stats.mjs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          PLAY_STATS_SA_JSON: ${{ secrets.PLAY_STATS_SA_JSON }}
+          PLAY_STATS_BUCKET: ${{ vars.PLAY_STATS_BUCKET }}
+
+      - name: Commit if anything changed
+        run: |
+          git config user.name "healthflare-stats-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add src/downloads.json scripts/store-stats-history.json
+          if git diff --cached --quiet; then
+            echo "No stat changes to publish."
+            exit 0
+          fi
+          git commit -m "stats: refresh store download counts"
+          git push

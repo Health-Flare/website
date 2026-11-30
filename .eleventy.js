@@ -1,9 +1,21 @@
+import { existsSync } from "node:fs";
+
 export default function (eleventyConfig) {
   // Only the blog is templated; the hand-authored marketing pages are
   // copied through untouched (see passthrough copies below).
   eleventyConfig.setTemplateFormats(["md", "njk"]);
 
   eleventyConfig.addPassthroughCopy({ "src/assets": "assets" });
+
+  // Nightly store download totals (scripts/collect-store-stats.mjs). Copied
+  // through when present so the homepages can fetch /downloads.json at load;
+  // absent until the store credentials are configured, and the counter
+  // section stays hidden without it.
+  if (existsSync("src/downloads.json")) {
+    eleventyConfig.addPassthroughCopy({ "src/downloads.json": "downloads.json" });
+  }
+
+
   eleventyConfig.addPassthroughCopy({ "src/index.html": "index.html" });
   eleventyConfig.addPassthroughCopy({ "src/privacy.html": "privacy.html" });
   eleventyConfig.addPassthroughCopy({ "src/404.html": "404.html" });
