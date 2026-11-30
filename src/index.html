@@ -414,6 +414,33 @@
 
     .no-catch-row span { color: var(--dusk-80); font-size: 0.95rem; }
 
+    /* ── Download counts (filled from /downloads.json) ──── */
+    .downloads-strip { margin: 0 auto 2rem; text-align: center; }
+
+    .downloads-heading {
+      font-family: 'Fraunces', Georgia, serif; font-weight: 600;
+      font-size: 1.25rem; color: var(--dusk); margin-bottom: 1.25rem;
+    }
+
+    .downloads-counts {
+      display: flex; flex-wrap: wrap; gap: 1.25rem 3.5rem;
+      justify-content: center; margin-bottom: 1.25rem;
+    }
+
+    .downloads-count { display: flex; flex-direction: column; gap: 0.15rem; }
+
+    .downloads-number {
+      font-family: 'Fraunces', Georgia, serif; font-weight: 600;
+      font-size: 2rem; line-height: 1.1; color: var(--dusk);
+    }
+
+    .downloads-label { color: var(--dusk-80); font-size: 0.95rem; }
+
+    .downloads-note {
+      font-size: 0.82rem; color: var(--dusk-80);
+      line-height: 1.6; max-width: 34rem; margin: 0 auto;
+    }
+
     /* ── About ──────────────────────────────────────────── */
     .about-section {
       background: var(--sunrise-tint);
@@ -1000,6 +1027,24 @@
           <div class="no-catch-row"><strong>Covers</strong><span>App Store and Google Play developer fees, the domain, and site hosting. Nothing else.</span></div>
           <div class="no-catch-row"><strong>If it stopped</strong><span>Both apps keep working exactly as they do now. There's no server for them to depend on.</span></div>
         </div>
+        <div class="downloads-strip" id="downloads" aria-labelledby="downloads-heading" hidden>
+          <h3 id="downloads-heading" class="downloads-heading">Downloaded so far</h3>
+          <div class="downloads-counts">
+            <div class="downloads-count" id="hf-count">
+              <strong class="downloads-number" id="hf-total">0</strong>
+              <span class="downloads-label">Health Flare downloads</span>
+            </div>
+            <div class="downloads-count" id="inner-flare-count">
+              <strong class="downloads-number" id="inner-flare-total">0</strong>
+              <span class="downloads-label">Inner Flare downloads</span>
+            </div>
+          </div>
+          <p class="downloads-note">
+            Counted by the App Store and Google Play, not by the apps: neither one
+            sends anyone analytics. The stores report a few days behind, so the
+            numbers refresh nightly, last on <span id="downloads-date">a recent night</span>.
+          </p>
+        </div>
         <a href="/sponsor/" class="about-link">See where every dollar goes →</a>
       </div>
     </section>
@@ -1179,6 +1224,44 @@
         }
       });
     }());
+  </script>
+
+  <script>
+    // Store download counters: filled from /downloads.json, which the
+    // nightly stats workflow publishes. Until it exists (or if it fails to
+    // load), the whole strip stays hidden rather than showing zeros.
+    (function () {
+      var strip = document.getElementById('downloads');
+      if (!strip) return;
+      fetch('/downloads.json').then(function (response) {
+        if (!response.ok) throw new Error('no stats published');
+        return response.json();
+      }).then(function (data) {
+        var apps = data && data.apps;
+        if (!apps) return;
+        function total(app) {
+          if (!app) return null;
+          var sum = (app.ios || 0) + (app.android || 0);
+          return sum > 0 ? sum : null;
+        }
+        function setCount(id, value) {
+          var wrap = document.getElementById(id + '-count');
+          if (!wrap) return false;
+          if (value === null) { wrap.hidden = true; return false; }
+          document.getElementById(id + '-total').textContent = value.toLocaleString('en-US');
+          return true;
+        }
+        var any = setCount('hf', total(apps.healthflare));
+        any = setCount('inner-flare', total(apps['inner-flare'])) || any;
+        var date = document.getElementById('downloads-date');
+        if (date && data.generatedAt) {
+          date.textContent = new Date(data.generatedAt).toLocaleDateString('en-US', {
+            year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC'
+          });
+        }
+        if (any) strip.hidden = false;
+      }).catch(function () { /* leave the strip hidden */ });
+    })();
   </script>
 </body>
 </html>
