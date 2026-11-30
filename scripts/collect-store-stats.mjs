@@ -291,35 +291,51 @@ function pickDownloadsReport(reports) {
 }
 
 async function collectApple(app, token, history) {
-  // An ONGOING request generates fresh reports daily. One exists per app
-  // once created; created automatically on the first run (needs an Admin
-  // role key) and reused thereafter.
-  const requests = await apiAll(`/apps/${app.iosId}/analyticsReportRequests?limit=200`, token);
-  let request = requests.find((r) => (r.attributes || {}).accessType === 'ONGOING');
-  if (!request) {
-    const created = await fetch(`${ASC_BASE}/analyticsReportRequests`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        data: {
-          type: 'analyticsReportRequests',
-          attributes: { accessType: 'ONGOING' },
-          relationships: { app: { data: { type: 'apps', id: app.iosId } } },
-        },
-      }),
-    });
-    if (!created.ok) {
-      throw new Error(`could not create analytics report request: ${created.status} ${await created.text()}`);
+  // An ONGOING request generates fresh reports daily. It is created once
+  // (which needs an Admin role key) and reused forever after. The request
+  // id is cached in history so the nightly runs work with a least-privilege
+  // Sales and Reports key: that role can list and download reports for a
+  // known request but cannot discover or manage report requests.
+  let requestId = history.requestId || null;
+  let reports = null;
+  if (requestId) {
+    try {
+      reports = await apiAll(`/analyticsReportRequests/${requestId}/reports?limit=200`, token);
+    } catch (error) {
+      console.log(`  cached report request unreadable (${String(error.message).slice(0, 120)}); rediscovering`);
+      reports = null;
     }
-    const body = await created.json();
-    request = body.data;
-    console.log(`  created ONGOING report request ${request.id} (first reports generate in 1-2 days)`);
   }
+  if (!reports) {
+    const requests = await apiAll(`/apps/${app.iosId}/analyticsReportRequests?limit=200`, token);
+    let request = requests.find((r) => (r.attributes || {}).accessType === 'ONGOING');
+    if (!request) {
+      const created = await fetch(`${ASC_BASE}/analyticsReportRequests`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          data: {
+            type: 'analyticsReportRequests',
+            attributes: { accessType: 'ONGOING' },
+            relationships: { app: { data: { type: 'apps', id: app.iosId } } },
+          },
+        }),
+      });
+      if (!created.ok) {
+        throw new Error(`could not create analytics report request: ${created.status} ${await created.text()}`);
+      }
+      const body = await created.json();
+      request = body.data;
+      console.log(`  created ONGOING report request ${request.id} (first reports generate in 1-2 days)`);
+    }
+    requestId = request.id;
+    reports = await apiAll(`/analyticsReportRequests/${requestId}/reports?limit=200`, token);
+  }
+  history.requestId = requestId;
 
-  const reports = await apiAll(`/analyticsReportRequests/${request.id}/reports?limit=200`, token);
   const report = pickDownloadsReport(reports);
   if (!report) {
     console.log('  no App Store Downloads report generated yet; skipping iOS this run');
