@@ -193,6 +193,9 @@ async function downloadBytes(url, token) {
 // Minimal CSV parser (quoted fields, CRLF tolerant). Neither store escapes
 // anything exotic, but quoted fields with commas do occur.
 function parseCsv(text) {
+  // Play's exports start with a UTF-8 BOM; without stripping it the first
+  // header column reads as "\uFEFFDate" and every lookup by name fails.
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   const rows = [];
   let row = [];
   let field = '';
