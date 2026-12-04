@@ -174,8 +174,13 @@ async function apiAll(path, token) {
   return items;
 }
 
-async function downloadBytes(url) {
-  const response = await fetch(url);
+// `token` is only sent for Google Cloud Storage downloads: the mediaLink
+// URLs returned by the bucket listing require the caller's OAuth token.
+// App Store Connect segment URLs are pre-signed and need no auth header.
+async function downloadBytes(url, token) {
+  const response = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
   if (!response.ok) throw new Error(`download ${url} failed: ${response.status}`);
   const buffer = Buffer.from(await response.arrayBuffer());
   // Store report segments are gzipped; detect by magic bytes rather than
@@ -444,7 +449,7 @@ async function collectPlay(app, token, bucket, history) {
   const recent = monthly.slice(-2);
   let result = null;
   for (const file of recent) {
-    const csv = await downloadBytes(file.mediaLink);
+    const csv = await downloadBytes(file.mediaLink, token);
     const parsed = parsePlayInstalls(csv);
     if (!result || (parsed.asOf && parsed.asOf > result.asOf)) result = parsed;
   }
