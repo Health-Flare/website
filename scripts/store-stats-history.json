@@ -1,3 +1,26 @@
 {
-  "apps": {}
+  "apps": {
+    "healthflare": {
+      "ios": {
+        "dates": {},
+        "processedInstances": [],
+        "requestId": "29e45f17-16ff-41ff-87a4-f531c212cff1"
+      },
+      "android": {
+        "totalUserInstalls": 0,
+        "asOf": "2026-11-29"
+      }
+    },
+    "inner-flare": {
+      "ios": {
+        "dates": {},
+        "processedInstances": [],
+        "requestId": "14f34f01-2b43-4497-bbaf-104b57037cc9"
+      },
+      "android": {
+        "totalUserInstalls": 0,
+        "asOf": "2026-11-29"
+      }
+    }
+  }
 }
