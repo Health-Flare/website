@@ -177,24 +177,44 @@ async function apiAll(path, token) {
 // `token` is only sent for Google Cloud Storage downloads: the mediaLink
 // URLs returned by the bucket listing require the caller's OAuth token.
 // App Store Connect segment URLs are pre-signed and need no auth header.
+// Play's stats exports are UTF-16LE with an FF FE BOM, not UTF-8; decoding
+// them as UTF-8 turns every header byte pair into garbage. Apple's report
+// segments are plain UTF-8. Detect by BOM so both decode correctly.
+function decodeText(buffer) {
+  if (buffer.length > 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
+    return buffer.subarray(2).toString('utf16le');
+  }
+  if (buffer.length > 2 && buffer[0] === 0xfe && buffer[1] === 0xff) {
+    const swapped = Buffer.from(buffer);
+    for (let i = 2; i + 1 < swapped.length; i += 2) {
+      const byte = swapped[i];
+      swapped[i] = swapped[i + 1];
+      swapped[i + 1] = byte;
+    }
+    return swapped.subarray(2).toString('utf16le');
+  }
+  return buffer.toString('utf8');
+}
+
 async function downloadBytes(url, token) {
   const response = await fetch(url, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!response.ok) throw new Error(`download ${url} failed: ${response.status}`);
-  const buffer = Buffer.from(await response.arrayBuffer());
+  let buffer = Buffer.from(await response.arrayBuffer());
   // Store report segments are gzipped; detect by magic bytes rather than
   // trusting the content type.
-  const isGzip = buffer.length > 2 && buffer[0] === 0x1f && buffer[1] === 0x8b;
-  const text = isGzip ? gunzipSync(buffer).toString('utf8') : buffer.toString('utf8');
-  return text;
+  if (buffer.length > 2 && buffer[0] === 0x1f && buffer[1] === 0x8b) {
+    buffer = gunzipSync(buffer);
+  }
+  return decodeText(buffer);
 }
 
 // Minimal CSV parser (quoted fields, CRLF tolerant). Neither store escapes
 // anything exotic, but quoted fields with commas do occur.
 function parseCsv(text) {
-  // Play's exports start with a UTF-8 BOM; without stripping it the first
-  // header column reads as "\uFEFFDate" and every lookup by name fails.
+  // Some exports carry a UTF-8 BOM; without stripping it the first header
+  // column reads as "\uFEFFDate" and every lookup by name fails.
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   const rows = [];
   let row = [];
@@ -506,7 +526,9 @@ function assertEqual(actual, expected, label) {
 }
 
 function selftest() {
-  const appleCsv = readFileSync(resolve(FIXTURES_PATH, 'app-store-downloads.csv'), 'utf8');
+  // Fixtures are read as buffers and run through the same decodeText the
+  // downloads use, so an encoding regression fails here, not in production.
+  const appleCsv = decodeText(readFileSync(resolve(FIXTURES_PATH, 'app-store-downloads.csv')));
   const perDate = parseAppleDownloads(appleCsv);
   assertEqual(Object.keys(perDate).length, 2, 'apple fixture dates');
   assertEqual(perDate['2026-08-12'], 45, 'apple fixture 2026-08-12 downloads');
@@ -520,13 +542,13 @@ function selftest() {
   assertEqual(history.dates['2026-08-13'].count, 18, 'older processingDate ignored');
   assertEqual(appleTotal(history), 45 + 18, 'apple total sums dates');
 
-  const playCsv = readFileSync(resolve(FIXTURES_PATH, 'play-installs-overview.csv'), 'utf8');
+  const playCsv = decodeText(readFileSync(resolve(FIXTURES_PATH, 'play-installs-overview.csv')));
   const play = parsePlayInstalls(playCsv);
   assertEqual(play.kind, 'total', 'play fixture kind');
   assertEqual(play.asOf, '2026-11-28', 'play fixture newest date');
   assertEqual(play.total, 1234, 'play fixture cumulative total');
 
-  const playLegacyCsv = readFileSync(resolve(FIXTURES_PATH, 'play-installs-legacy.csv'), 'utf8');
+  const playLegacyCsv = decodeText(readFileSync(resolve(FIXTURES_PATH, 'play-installs-legacy.csv')));
   const playLegacy = parsePlayInstalls(playLegacyCsv);
   assertEqual(playLegacy.kind, 'summed', 'legacy play fixture kind');
   assertEqual(playLegacy.total, 30, 'legacy play fixture summed installs');
