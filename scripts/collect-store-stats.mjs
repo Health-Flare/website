@@ -307,7 +307,10 @@ function parseAppleDownloads(csvText) {
 function pickDownloadsReport(reports) {
   const commerce = reports.filter((r) => {
     const attributes = r.attributes || {};
-    return attributes.category === 'APP_STORE_COMMERCE' && /download/i.test(attributes.name || '');
+    // The API returns "COMMERCE" for App Store Commerce reports (the
+    // APP_STORE_COMMERCE spelling appears only in the docs).
+    const isCommerce = attributes.category === 'COMMERCE' || attributes.category === 'APP_STORE_COMMERCE';
+    return isCommerce && /download/i.test(attributes.name || '');
   });
   // Standard report preferred over Detailed (smaller, no per-user privacy
   // measures needed for a public counter).
@@ -469,6 +472,12 @@ async function collectPlay(app, token, bucket, history) {
     token,
   );
   const items = list.items || [];
+  if (process.env.STATS_DEBUG) {
+    const names = items.map((item) => decodeURIComponent(item.name)).filter((name) => name.includes(app.androidPackage));
+    console.log(`  ${items.length} object(s) in stats/installs/, ${names.length} for this app:`);
+    names.slice(0, 12).forEach((name) => console.log(`    ${name}`));
+    if (names.length > 12) console.log(`    ... and ${names.length - 12} more`);
+  }
   const pattern = new RegExp(`^stats/installs/installs_${app.androidPackage.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_(\\d{6})_overview\\.csv$`);
   const monthly = items
     .map((item) => ({ name: decodeURIComponent(item.name), mediaLink: item.mediaLink }))
@@ -486,9 +495,12 @@ async function collectPlay(app, token, bucket, history) {
     const csv = await downloadBytes(file.mediaLink, token);
     const parsed = parsePlayInstalls(csv);
     if (process.env.STATS_DEBUG) {
-      const lines = csv.split('\n').filter(Boolean);
-      console.log(`  ${file.name}: header=${lines[0]}`);
-      console.log(`  parsed ${parsed.kind} total=${parsed.total} asOf=${parsed.asOf}; last row: ${lines[lines.length - 1]}`);
+      // Full dump: these files are a few dozen rows, and the previous
+      // assumption (Total User Installs is populated) turned out false, so
+      // the whole file goes in the log before choosing a different column.
+      console.log(`  --- ${file.name} ---`);
+      csv.split('\n').filter(Boolean).forEach((line) => console.log(`  ${line}`));
+      console.log(`  parsed ${parsed.kind} total=${parsed.total} asOf=${parsed.asOf}`);
     }
     if (!result || (parsed.asOf && parsed.asOf > result.asOf)) result = parsed;
   }
