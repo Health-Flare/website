@@ -364,6 +364,16 @@ async function collectApple(app, token, history) {
   }
   history.requestId = requestId;
 
+  if (process.env.STATS_DEBUG) {
+    console.log(`  ${reports.length} report(s): ${reports.map((r) => `${r.attributes.name} [${r.attributes.category}]`).join('; ') || 'none'}`);
+    // Informational only; not all key roles can read the request itself.
+    try {
+      const info = await api(`${ASC_BASE}/analyticsReportRequests/${requestId}`, token);
+      console.log(`  request state: ${JSON.stringify(info.data.attributes)}`);
+    } catch (error) {
+      console.log(`  request info unavailable: ${String(error.message).slice(0, 120)}`);
+    }
+  }
   const report = pickDownloadsReport(reports);
   if (!report) {
     console.log('  no App Store Downloads report generated yet; skipping iOS this run');
@@ -371,6 +381,7 @@ async function collectApple(app, token, history) {
   }
 
   const instances = await apiAll(`/analyticsReports/${report.id}/instances?limit=200&filter[granularity]=DAILY`, token);
+  console.log(`  report: ${report.attributes.name} [${report.attributes.category}], ${instances.length} daily instance(s)`);
   const processed = new Set(history.processedInstances || []);
   let downloaded = 0;
   for (const instance of instances) {
@@ -474,6 +485,11 @@ async function collectPlay(app, token, bucket, history) {
   for (const file of recent) {
     const csv = await downloadBytes(file.mediaLink, token);
     const parsed = parsePlayInstalls(csv);
+    if (process.env.STATS_DEBUG) {
+      const lines = csv.split('\n').filter(Boolean);
+      console.log(`  ${file.name}: header=${lines[0]}`);
+      console.log(`  parsed ${parsed.kind} total=${parsed.total} asOf=${parsed.asOf}; last row: ${lines[lines.length - 1]}`);
+    }
     if (!result || (parsed.asOf && parsed.asOf > result.asOf)) result = parsed;
   }
   history.totalUserInstalls = result.total;

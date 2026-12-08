@@ -40,6 +40,9 @@ jobs:
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           PLAY_STATS_SA_JSON: ${{ secrets.PLAY_STATS_SA_JSON }}
           PLAY_STATS_BUCKET: ${{ vars.PLAY_STATS_BUCKET }}
+          # Logs report/CSV metadata (names, headers, chosen rows) so store
+          # format surprises show up in the workflow log. No credentials.
+          STATS_DEBUG: "1"
 
       - name: Commit if anything changed
         run: |
