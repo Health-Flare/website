@@ -306,8 +306,11 @@ function parseAppleDownloads(csvText) {
   let skippedType = 0;
   let skippedValue = 0;
   for (const row of rows.slice(1)) {
-    const downloadType = (row[typeCol] || '').trim();
-    if (downloadType !== 'Download' && downloadType !== 'Redownload') {
+    // The report writes "First-time download" where the docs say "Download";
+    // match on the word, not the docs' exact spelling. "Update" rows are
+    // excluded so the counter tracks acquisitions, not version churn.
+    const downloadType = (row[typeCol] || '').trim().toLowerCase();
+    if (downloadType !== 'download' && downloadType !== 'first-time download' && downloadType !== 'redownload') {
       skippedType += 1;
       continue;
     }
@@ -593,9 +596,10 @@ function selftest() {
   // downloads use, so an encoding regression fails here, not in production.
   const appleCsv = decodeText(readFileSync(resolve(FIXTURES_PATH, 'app-store-downloads.csv')));
   const perDate = parseAppleDownloads(appleCsv);
-  assertEqual(Object.keys(perDate).length, 2, 'apple fixture dates');
+  assertEqual(Object.keys(perDate).length, 3, 'apple fixture dates');
   assertEqual(perDate['2026-08-12'], 45, 'apple fixture 2026-08-12 downloads');
   assertEqual(perDate['2026-08-13'], 15, 'apple fixture 2026-08-13 downloads');
+  assertEqual(perDate['2026-08-14'], 1, 'apple fixture first-time download row');
 
   const history = { dates: {}, processedInstances: [] };
   mergeAppleDates(history, perDate, '2026-08-14');
@@ -603,7 +607,7 @@ function selftest() {
   assertEqual(history.dates['2026-08-13'].count, 18, 'newer processingDate wins');
   mergeAppleDates(history, { '2026-08-13': 10 }, '2026-08-14');
   assertEqual(history.dates['2026-08-13'].count, 18, 'older processingDate ignored');
-  assertEqual(appleTotal(history), 45 + 18, 'apple total sums dates');
+  assertEqual(appleTotal(history), 45 + 18 + 1, 'apple total sums dates');
 
   const playCsv = decodeText(readFileSync(resolve(FIXTURES_PATH, 'play-installs-overview.csv')));
   const play = parsePlayInstalls(playCsv);
