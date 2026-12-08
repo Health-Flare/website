@@ -296,14 +296,33 @@ function parseAppleDownloads(csvText) {
   const dateCol = columnIndex(header, 'Date');
   const typeCol = columnIndex(header, 'Download Type');
   const countCol = columnIndex(header, 'Counts');
+  if (process.env.STATS_DEBUG) {
+    // Raw dump of the first rows: the previous run parsed the report without
+    // error and still produced zero dates, so the rows themselves go in the
+    // log before guessing at another filter fix.
+    csvText.split(/\r?\n/).filter(Boolean).slice(0, 5).forEach((line) => console.log(`  apple row: ${line}`));
+  }
   const perDate = {};
+  let skippedType = 0;
+  let skippedValue = 0;
   for (const row of rows.slice(1)) {
     const downloadType = (row[typeCol] || '').trim();
-    if (downloadType !== 'Download' && downloadType !== 'Redownload') continue;
+    if (downloadType !== 'Download' && downloadType !== 'Redownload') {
+      skippedType += 1;
+      continue;
+    }
     const date = (row[dateCol] || '').trim().slice(0, 10);
     const count = Number.parseInt(row[countCol], 10);
-    if (!date || !Number.isFinite(count)) continue;
+    if (!date || !Number.isFinite(count)) {
+      skippedValue += 1;
+      continue;
+    }
     perDate[date] = (perDate[date] || 0) + count;
+  }
+  if (process.env.STATS_DEBUG) {
+    const dates = Object.keys(perDate).length;
+    const total = Object.values(perDate).reduce((sum, c) => sum + c, 0);
+    console.log(`  apple parsed ${rows.length - 1} data row(s): ${dates} date(s), total ${total}; skipped ${skippedType} non-download row(s), ${skippedValue} bad-value row(s)`);
   }
   return perDate;
 }
@@ -429,9 +448,12 @@ function appleTotal(history) {
 // Google Play: statistics exports in the developer Cloud Storage bucket
 // ---------------------------------------------------------------------------
 
-// The overview CSV carries a cumulative "Total User Installs" column, so the
-// newest row across the latest month files is the number to show. Falls back
-// to summing "Daily Device Installs" for older exports without the column.
+// The overview CSV carries a cumulative "Total User Installs" column, but the
+// 2026-12-08 dump showed it is genuinely 0 on every row while devices are
+// clearly installed (Active Device Installs 13-19), so it can never carry the
+// counter. When it is dead, sum "Daily Device Installs" instead: the monthly
+// overview files cover disjoint date ranges, so the sum across all of them is
+// "devices that ever installed", which matches the Apple counter's semantics.
 function parsePlayInstalls(csvText) {
   const rows = parseCsv(csvText);
   if (rows.length < 2) throw new Error('Play installs report has no data rows');
@@ -444,30 +466,27 @@ function parsePlayInstalls(csvText) {
   const totalUserInstalls = header.findIndex(
     (value) => value.trim().toLowerCase() === 'total user installs',
   );
-  if (totalUserInstalls !== -1) {
-    let newest = null;
-    for (const entry of dataRows) {
-      const count = Number.parseInt(entry.row[totalUserInstalls], 10);
-      if (!entry.date || !Number.isFinite(count)) continue;
-      if (!newest || entry.date > newest.date) newest = { date: entry.date, count };
-    }
-    if (newest) return { kind: 'total', asOf: newest.date, total: newest.count };
-  }
   const dailyInstalls = header.findIndex(
     (value) => value.trim().toLowerCase() === 'daily device installs',
   );
-  if (dailyInstalls === -1) {
+  if (totalUserInstalls === -1 && dailyInstalls === -1) {
     throw new Error(`expected a "Total User Installs" or "Daily Device Installs" column, found [${header.join(', ')}]`);
   }
-  let total = 0;
   let newest = null;
+  let cumulative = 0;
+  let dailySum = 0;
   for (const entry of dataRows) {
-    const count = Number.parseInt(entry.row[dailyInstalls], 10);
-    if (!entry.date || !Number.isFinite(count)) continue;
-    total += count;
+    if (totalUserInstalls !== -1) {
+      const count = Number.parseInt(entry.row[totalUserInstalls], 10);
+      if (Number.isFinite(count) && count > cumulative) cumulative = count;
+    }
+    if (dailyInstalls !== -1) {
+      const count = Number.parseInt(entry.row[dailyInstalls], 10);
+      if (Number.isFinite(count)) dailySum += count;
+    }
     if (!newest || entry.date > newest) newest = entry.date;
   }
-  return { kind: 'summed', asOf: newest, total };
+  return { asOf: newest, cumulative, dailySum };
 }
 
 async function collectPlay(app, token, bucket, history) {
@@ -491,25 +510,29 @@ async function collectPlay(app, token, bucket, history) {
     console.log(`  no installs exports for ${app.androidPackage} yet; skipping Android this run`);
     return history;
   }
-  // Current month plus the previous one: Play keeps writing corrections into
-  // the previous month for a few days after it closes.
-  const recent = monthly.slice(-2);
-  let result = null;
-  for (const file of recent) {
+  // All months, not just the last two: the counter is the sum of daily
+  // installs across the whole history (disjoint months, no double count).
+  // "Total User Installs" is preferred when the store actually populates it;
+  // the sum is the fallback because the cumulative column reads 0 in these
+  // exports.
+  let cumulative = 0;
+  let dailySum = 0;
+  let asOf = null;
+  for (const file of monthly) {
     const csv = await downloadBytes(file.mediaLink, token);
     const parsed = parsePlayInstalls(csv);
     if (process.env.STATS_DEBUG) {
-      // Full dump: these files are a few dozen rows, and the previous
-      // assumption (Total User Installs is populated) turned out false, so
-      // the whole file goes in the log before choosing a different column.
       console.log(`  --- ${file.name} ---`);
       csv.split('\n').filter(Boolean).forEach((line) => console.log(`  ${line}`));
-      console.log(`  parsed ${parsed.kind} total=${parsed.total} asOf=${parsed.asOf}`);
+      console.log(`  parsed cumulative=${parsed.cumulative} dailySum=${parsed.dailySum} asOf=${parsed.asOf}`);
     }
-    if (!result || (parsed.asOf && parsed.asOf > result.asOf)) result = parsed;
+    if (parsed.cumulative > cumulative) cumulative = parsed.cumulative;
+    dailySum += parsed.dailySum;
+    if (parsed.asOf && parsed.asOf > asOf) asOf = parsed.asOf;
   }
-  history.totalUserInstalls = result.total;
-  history.asOf = result.asOf;
+  history.totalUserInstalls = cumulative > 0 ? cumulative : dailySum;
+  history.androidMetric = cumulative > 0 ? 'total-user-installs' : 'summed-daily-device-installs';
+  history.asOf = asOf;
   return history;
 }
 
@@ -576,14 +599,14 @@ function selftest() {
 
   const playCsv = decodeText(readFileSync(resolve(FIXTURES_PATH, 'play-installs-overview.csv')));
   const play = parsePlayInstalls(playCsv);
-  assertEqual(play.kind, 'total', 'play fixture kind');
   assertEqual(play.asOf, '2026-11-28', 'play fixture newest date');
-  assertEqual(play.total, 1234, 'play fixture cumulative total');
+  assertEqual(play.cumulative, 1234, 'play fixture cumulative total');
+  assertEqual(play.dailySum, 26, 'play fixture summed daily installs');
 
   const playLegacyCsv = decodeText(readFileSync(resolve(FIXTURES_PATH, 'play-installs-legacy.csv')));
   const playLegacy = parsePlayInstalls(playLegacyCsv);
-  assertEqual(playLegacy.kind, 'summed', 'legacy play fixture kind');
-  assertEqual(playLegacy.total, 30, 'legacy play fixture summed installs');
+  assertEqual(playLegacy.cumulative, 0, 'legacy play fixture has no cumulative column');
+  assertEqual(playLegacy.dailySum, 30, 'legacy play fixture summed installs');
 
   console.log('selftest passed');
 }
