@@ -414,6 +414,9 @@ async function collectApple(app, token, history) {
     if (processed.has(instance.id)) continue;
     const processingDate = (instance.attributes || {}).processingDate;
     const segments = await apiAll(`/analyticsReportInstances/${instance.id}/segments?limit=200`, token);
+    if (process.env.STATS_DEBUG) {
+      console.log(`  instance ${instance.id}: ${segments.length} segment(s)`);
+    }
     const perDate = {};
     for (const segment of segments) {
       const url = (segment.attributes || {}).url;
