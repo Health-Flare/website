@@ -2,8 +2,16 @@
   "apps": {
     "healthflare": {
       "ios": {
-        "dates": {},
-        "processedInstances": [],
+        "dates": {
+          "2026-12-06": {
+            "count": 1,
+            "processingDate": "2026-12-08"
+          }
+        },
+        "processedInstances": [
+          "5c29bfd3-1451-4ae4-8d6e-98377165a11d",
+          "078f16c6-9c48-4f66-8065-f1b2914f58c0"
+        ],
         "requestId": "29e45f17-16ff-41ff-87a4-f531c212cff1"
       },
       "android": {
@@ -14,8 +22,25 @@
     },
     "inner-flare": {
       "ios": {
-        "dates": {},
-        "processedInstances": [],
+        "dates": {
+          "2026-12-04": {
+            "count": 2,
+            "processingDate": "2026-12-06"
+          },
+          "2026-12-03": {
+            "count": 1,
+            "processingDate": "2026-12-05"
+          },
+          "2026-12-05": {
+            "count": 2,
+            "processingDate": "2026-12-07"
+          }
+        },
+        "processedInstances": [
+          "2cfb1063-b7b0-4043-96ac-8e9fb05619da",
+          "5ccc22c5-78ca-418f-af3e-f8e74b33f563",
+          "7ee78c54-31c1-4d2f-b7eb-0384dab99adb"
+        ],
         "requestId": "14f34f01-2b43-4497-bbaf-104b57037cc9"
       },
       "android": {
