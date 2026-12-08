@@ -54,4 +54,10 @@ jobs:
             exit 0
           fi
           git commit -m "stats: refresh store download counts"
-          git push
+          # Two runs can slip past the concurrency group if created seconds
+          # apart; rebase our commit on whatever won the race instead of
+          # failing the run. The checkout is shallow/detached, so fetch and
+          # push the ref explicitly.
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
