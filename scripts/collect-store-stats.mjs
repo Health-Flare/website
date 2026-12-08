@@ -212,10 +212,14 @@ async function downloadBytes(url, token) {
 
 // Minimal CSV parser (quoted fields, CRLF tolerant). Neither store escapes
 // anything exotic, but quoted fields with commas do occur.
-function parseCsv(text) {
+function parseCsv(text, delimiter) {
   // Some exports carry a UTF-8 BOM; without stripping it the first header
   // column reads as "\uFEFFDate" and every lookup by name fails.
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  // Apple's App Downloads reports are tab-delimited despite the .csv name;
+  // detect the delimiter from the header line when not told outright.
+  const sep = delimiter
+    || (text.split(/\r?\n/, 1)[0].includes('\t') ? '\t' : ',');
   const rows = [];
   let row = [];
   let field = '';
@@ -235,7 +239,7 @@ function parseCsv(text) {
       }
     } else if (char === '"') {
       inQuotes = true;
-    } else if (char === ',') {
+    } else if (char === sep) {
       row.push(field);
       field = '';
     } else if (char === '\n') {
