@@ -521,14 +521,13 @@ async function collectPlay(app, token, bucket, history) {
     console.log(`  no installs exports for ${app.androidPackage} yet; skipping Android this run`);
     return history;
   }
-  // All months, not just the last two: the counter is the sum of daily
-  // installs across the whole history (disjoint months, no double count).
-  // "Total User Installs" is preferred when the store actually populates it;
-  // the sum is the fallback because the cumulative column reads 0 in these
-  // exports.
-  let cumulative = 0;
-  let dailySum = 0;
-  let asOf = null;
+  // Accumulate per-month sums into history instead of recomputing a total
+  // from the bucket each run: Google does not document a retention period
+  // for these files (and has deleted other report types before), so a pruned
+  // month must not shrink the public counter. Months still present are
+  // refreshed each run, which also picks up Play's late corrections to the
+  // previous month; months that vanish keep their recorded sum.
+  const months = history.months || {};
   for (const file of monthly) {
     const csv = await downloadBytes(file.mediaLink, token);
     const parsed = parsePlayInstalls(csv);
@@ -537,14 +536,40 @@ async function collectPlay(app, token, bucket, history) {
       csv.split('\n').filter(Boolean).forEach((line) => console.log(`  ${line}`));
       console.log(`  parsed cumulative=${parsed.cumulative} dailySum=${parsed.dailySum} asOf=${parsed.asOf}`);
     }
-    if (parsed.cumulative > cumulative) cumulative = parsed.cumulative;
-    dailySum += parsed.dailySum;
-    if (parsed.asOf && parsed.asOf > asOf) asOf = parsed.asOf;
+    const monthKey = file.name.match(/_(\d{6})_overview\.csv$/)[1];
+    months[monthKey] = {
+      dailySum: parsed.dailySum,
+      cumulative: parsed.cumulative,
+      asOf: parsed.asOf,
+    };
   }
-  history.totalUserInstalls = cumulative > 0 ? cumulative : dailySum;
-  history.androidMetric = cumulative > 0 ? 'total-user-installs' : 'summed-daily-device-installs';
-  history.asOf = asOf;
+  history.months = months;
+  const totals = playTotalsFromMonths(months);
+  history.totalUserInstalls = totals.total;
+  history.androidMetric = totals.metric;
+  history.asOf = totals.asOf;
   return history;
+}
+
+// Pure helper so selftest can exercise the accumulation without network.
+function playTotalsFromMonths(months) {
+  let cumulative = 0;
+  let dailySum = 0;
+  let asOf = null;
+  for (const month of Object.values(months)) {
+    if (month.cumulative > cumulative) cumulative = month.cumulative;
+    dailySum += month.dailySum;
+    // (a bare > null coerces the string to NaN and never fires)
+    if (!asOf || (month.asOf && month.asOf > asOf)) asOf = month.asOf;
+  }
+  // "Total User Installs" is preferred when the store actually populates it;
+  // the summed daily installs are the fallback because the cumulative column
+  // reads 0 in these exports.
+  return {
+    total: cumulative > 0 ? cumulative : dailySum,
+    metric: cumulative > 0 ? 'total-user-installs' : 'summed-daily-device-installs',
+    asOf,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -620,7 +645,139 @@ function selftest() {
   assertEqual(playLegacy.cumulative, 0, 'legacy play fixture has no cumulative column');
   assertEqual(playLegacy.dailySum, 30, 'legacy play fixture summed installs');
 
+  // Accumulation: a pruned month must not shrink the counter; the cumulative
+  // column stays preferred the moment Play populates it.
+  const months = {
+    '202608': { dailySum: 1, cumulative: 0, asOf: '2026-08-31' },
+    '202609': { dailySum: 9, cumulative: 0, asOf: '2026-09-30' },
+    '202612': { dailySum: 3, cumulative: 0, asOf: '2026-12-04' },
+  };
+  const emptyColumns = playTotalsFromMonths(months);
+  assertEqual(emptyColumns.total, 13, 'accumulated total sums stored months');
+  assertEqual(emptyColumns.metric, 'summed-daily-device-installs', 'metric with dead cumulative column');
+  assertEqual(emptyColumns.asOf, '2026-12-04', 'accumulated asOf is newest month');
+  months['202610'] = { dailySum: 5, cumulative: 500, asOf: '2026-10-31' };
+  assertEqual(playTotalsFromMonths(months).total, 500, 'populated cumulative column wins');
+  assertEqual(playTotalsFromMonths(months).metric, 'total-user-installs', 'metric switches to cumulative');
+  const summedOnly = playTotalsFromMonths({
+    '202608': { dailySum: 1, cumulative: 0, asOf: '2026-08-31' },
+    '202612': { dailySum: 3, cumulative: 0, asOf: '2026-12-04' },
+  });
+  assertEqual(summedOnly.total, 4, 'fallback sums only recorded months');
+
   console.log('selftest passed');
+}
+
+// ---------------------------------------------------------------------------
+// Manual Apple backfill (ONE_TIME_SNAPSHOT)
+//
+// The nightly ONGOING request only covers data from its creation date, and
+// report instances disappear from Apple's side after ~35 days. A
+// ONE_TIME_SNAPSHOT request is the documented way to get "as far back as is
+// available". Two steps, because Apple takes 1-2 days to generate the
+// reports:
+//
+//   node scripts/collect-store-stats.mjs --apple-snapshot   # create, then wait
+//   node scripts/collect-store-stats.mjs --apple-ingest      # merge into history
+//
+// Both need the same ASC_* env vars as the nightly run; the snapshot creation
+// additionally needs an Admin-role key (the nightly Sales and Reports key
+// cannot create requests). --apple-ingest merges per-date counts into
+// store-stats-history.json; commit the result and the next run (or Pages
+// deploy) publishes it. Never rewrites a date the ONGOING path recorded
+// unless the snapshot's processingDate is newer, so it can only add detail.
+// ---------------------------------------------------------------------------
+
+async function appleSnapshot(app, token) {
+  const created = await fetch(`${ASC_BASE}/analyticsReportRequests`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      data: {
+        type: 'analyticsReportRequests',
+        attributes: { accessType: 'ONE_TIME_SNAPSHOT' },
+        relationships: { app: { data: { type: 'apps', id: app.iosId } } },
+      },
+    }),
+  });
+  // Apple answers a duplicate snapshot with 409 "You already have such an
+  // entity" -- if so the app's existing requests are listed instead.
+  if (created.status === 409) {
+    const requests = await apiAll(`/apps/${app.iosId}/analyticsReportRequests?limit=200`, token);
+    const snapshot = requests.find((r) => (r.attributes || {}).accessType === 'ONE_TIME_SNAPSHOT');
+    if (!snapshot) throw new Error('snapshot creation returned 409 but no snapshot request is listed');
+    return snapshot.id;
+  }
+  if (!created.ok) {
+    throw new Error(`could not create ONE_TIME_SNAPSHOT request: ${created.status} ${await created.text()}`);
+  }
+  const body = await created.json();
+  return body.data.id;
+}
+
+async function appleIngest(app, token, requestId, iosRecord) {
+  const reports = await apiAll(`/analyticsReportRequests/${requestId}/reports?limit=200`, token);
+  console.log(`  ${reports.length} report(s): ${reports.map((r) => `${r.attributes.name} [${r.attributes.category}]`).join('; ') || 'none'}`);
+  const report = pickDownloadsReport(reports);
+  if (!report) {
+    console.log('  no App Downloads report in the snapshot yet; try again later');
+    return iosRecord;
+  }
+  const instances = await apiAll(`/analyticsReports/${report.id}/instances?limit=200&filter[granularity]=DAILY`, token);
+  console.log(`  report: ${report.attributes.name} [${report.attributes.category}], ${instances.length} daily instance(s)`);
+  const perDate = {};
+  let downloaded = 0;
+  for (const instance of instances) {
+    const processingDate = (instance.attributes || {}).processingDate;
+    const segments = await apiAll(`/analyticsReportInstances/${instance.id}/segments?limit=200`, token);
+    for (const segment of segments) {
+      const url = (segment.attributes || {}).url;
+      if (!url) continue;
+      const csv = await downloadBytes(url);
+      Object.assign(perDate, mergePerDate(perDate, parseAppleDownloads(csv)));
+      downloaded += 1;
+    }
+    // The snapshot's own processingDate represents this pull; reuses the same
+    // newest-wins merge as the nightly path.
+    mergeAppleDates(iosRecord, perDate, processingDate);
+  }
+  console.log(`  merged ${Object.keys(perDate).length} date(s) from ${downloaded} segment(s); iOS total now ${appleTotal(iosRecord)}`);
+  return iosRecord;
+}
+
+async function appleManualMode(mode) {
+  const ascToken = appStoreConnectToken();
+  if (!ascToken) {
+    console.error('--apple-snapshot/--apple-ingest need ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY.');
+    process.exit(1);
+  }
+  const history = loadHistory();
+  history.apps = history.apps || {};
+  for (const [slug, app] of Object.entries(APPS)) {
+    console.log(`${app.name}: ${mode === 'snapshot' ? 'creating ONE_TIME_SNAPSHOT request...' : 'ingesting snapshot reports...'}`);
+    history.apps[slug] = history.apps[slug] || {};
+    history.apps[slug].ios = history.apps[slug].ios || { dates: {}, processedInstances: [] };
+    const ios = history.apps[slug].ios;
+    if (mode === 'snapshot') {
+      ios.snapshotRequestId = await appleSnapshot(app, ascToken);
+      console.log(`  snapshot request ${ios.snapshotRequestId} (reports generate in 1-2 days; then run --apple-ingest)`);
+    } else {
+      const requestId = ios.snapshotRequestId;
+      if (!requestId) {
+        console.log('  no snapshotRequestId recorded for this app; run --apple-snapshot first');
+        continue;
+      }
+      await appleIngest(app, ascToken, requestId, ios);
+    }
+  }
+  saveHistory(history);
+  if (mode === 'ingest') {
+    const output = writeOutput(history, new Date().toISOString());
+    console.log(JSON.stringify(output, null, 2));
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -630,6 +787,14 @@ function selftest() {
 async function main() {
   if (process.argv.includes('--selftest')) {
     selftest();
+    return;
+  }
+  if (process.argv.includes('--apple-snapshot')) {
+    await appleManualMode('snapshot');
+    return;
+  }
+  if (process.argv.includes('--apple-ingest')) {
+    await appleManualMode('ingest');
     return;
   }
 
