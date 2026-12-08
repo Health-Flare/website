@@ -423,7 +423,12 @@ async function collectApple(app, token, history) {
       downloaded += 1;
     }
     mergeAppleDates(history, perDate, processingDate);
-    processed.add(instance.id);
+    // Only remember the instance once it yielded dates: the 2026-12-08 runs
+    // parsed every instance to zero dates (tab-delimited report, comma
+    // parser) and marked them done, so no later run ever retried them and
+    // iOS stayed null with no new segments to learn from. Empty instances
+    // are a handful of small files; re-downloading them nightly is free.
+    if (Object.keys(perDate).length > 0) processed.add(instance.id);
   }
   history.processedInstances = [...processed];
   if (downloaded > 0) console.log(`  processed ${downloaded} new report segment(s)`);
