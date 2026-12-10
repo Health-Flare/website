@@ -9,6 +9,12 @@ on:
     # 10:30 UTC daily (05:30 Toronto in winter).
     - cron: "30 10 * * *"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "What the collector should do"
+        type: choice
+        options: ["collect", "apple-snapshot", "apple-ingest"]
+        default: collect
 
 permissions:
   contents: write
@@ -33,7 +39,12 @@ jobs:
           # The collector is dependency-free, so no npm ci is needed.
 
       - name: Collect store stats
-        run: node scripts/collect-store-stats.mjs
+        run: |
+          if [ "${{ inputs.mode }}" = "collect" ] || [ -z "${{ inputs.mode }}" ]; then
+            node scripts/collect-store-stats.mjs
+          else
+            node scripts/collect-store-stats.mjs --${{ inputs.mode }}
+          fi
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
