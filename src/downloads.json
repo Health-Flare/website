@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T15:30:57.519Z",
+  "generatedAt": "2026-12-20T15:43:55.235Z",
   "apps": {
     "healthflare": {
       "name": "Health Flare",
@@ -8,7 +8,7 @@
     },
     "inner-flare": {
       "name": "Inner Flare",
-      "ios": 16,
+      "ios": 17,
       "android": 16
     }
   },
