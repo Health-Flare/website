@@ -10,6 +10,10 @@
           "2026-12-14": {
             "count": 1,
             "processingDate": "2026-12-19"
+          },
+          "2026-12-21": {
+            "count": 2,
+            "processingDate": "2026-12-22"
           }
         },
         "processedInstances": [
@@ -17,13 +21,14 @@
           "078f16c6-9c48-4f66-8065-f1b2914f58c0",
           "352114a4-35a7-411a-8883-d998b540ec44",
           "44cbd8bd-3d70-4f9d-b90a-4db38f1c85cd",
-          "18ea9cc8-1794-49fb-9ad0-c0cdad55a339"
+          "18ea9cc8-1794-49fb-9ad0-c0cdad55a339",
+          "ce37d685-8d12-4262-8785-6af2e3c76874"
         ],
         "requestId": "29e45f17-16ff-41ff-87a4-f531c212cff1"
       },
       "android": {
         "totalUserInstalls": 21,
-        "asOf": "2026-12-17",
+        "asOf": "2026-12-18",
         "androidMetric": "summed-daily-device-installs",
         "months": {
           "202608": {
@@ -49,7 +54,7 @@
           "202612": {
             "dailySum": 0,
             "cumulative": 0,
-            "asOf": "2026-12-17"
+            "asOf": "2026-12-18"
           }
         }
       }
@@ -107,7 +112,11 @@
           },
           "2026-12-20": {
             "count": 2,
-            "processingDate": "2026-12-21"
+            "processingDate": "2026-12-22"
+          },
+          "2026-12-21": {
+            "count": 4,
+            "processingDate": "2026-12-22"
           }
         },
         "processedInstances": [
@@ -126,13 +135,14 @@
           "6eebe1af-2bff-4e75-84c5-d95fde194077",
           "3c6e41dc-b6f6-425f-97e1-fb065390e5bd",
           "0ea03fc1-24c4-4e79-bbfe-fec9b36b6d21",
-          "4f4c36f7-aec1-4626-b2ce-5b4ec97a0115"
+          "4f4c36f7-aec1-4626-b2ce-5b4ec97a0115",
+          "744cd708-1a88-471c-9ec5-da07e06d870d"
         ],
         "requestId": "14f34f01-2b43-4497-bbaf-104b57037cc9"
       },
       "android": {
         "totalUserInstalls": 16,
-        "asOf": "2026-12-17",
+        "asOf": "2026-12-18",
         "androidMetric": "summed-daily-device-installs",
         "months": {
           "202609": {
@@ -153,7 +163,7 @@
           "202612": {
             "dailySum": 5,
             "cumulative": 0,
-            "asOf": "2026-12-17"
+            "asOf": "2026-12-18"
           }
         }
       }
