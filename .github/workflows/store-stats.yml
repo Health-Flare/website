@@ -18,6 +18,8 @@ on:
 
 permissions:
   contents: write
+  # Needed to dispatch the Pages deploy after committing (see last step).
+  actions: write
 
 concurrency:
   group: store-stats
@@ -56,6 +58,7 @@ jobs:
           STATS_DEBUG: "1"
 
       - name: Commit if anything changed
+        id: commit
         run: |
           git config user.name "healthflare-stats-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -72,3 +75,14 @@ jobs:
           git fetch origin main
           git rebase origin/main
           git push origin HEAD:main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      # Pushes made with GITHUB_TOKEN don't fire `push` workflows (GitHub's
+      # loop guard), so deploy.yml never saw these commits and the live
+      # counters sat on whatever the last human merge shipped. A
+      # workflow_dispatch is one of the events GITHUB_TOKEN may trigger.
+      - name: Deploy the new counters
+        if: steps.commit.outputs.pushed == 'true'
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
