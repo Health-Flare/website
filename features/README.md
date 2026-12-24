@@ -10,6 +10,7 @@ Gherkin feature files describing the behaviour of the HealthFlare landing page w
 | `about.feature` | The About section: author background, values, Flaredown credit, AI disclosure, GitHub link |
 | `accessibility.feature` | WCAG 2.2 AA conformance, keyboard navigation, screen reader, contrast |
 | `privacy_zero_trust.feature` | Zero data transfer: no third-party requests, no cookies, no persistent storage |
+| `brand_images.feature` | Share cards, favicons and web manifests match each product |
 | `deployment.feature` | Built-output shape and the GitHub Pages deploy workflow |
 | `ci_cd.feature` | The real GitHub Actions build, lint, and deploy pipeline |
 

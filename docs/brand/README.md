@@ -3,7 +3,7 @@
 Health Flare + Inner Flare marketing assets, selected for this site. Canonical
 source, full guidelines, and the complete kit live in
 [Health-Flare/brand](https://github.com/Health-Flare/brand), pinned here to
-[`v2.0.0`](https://github.com/Health-Flare/brand/releases/tag/v2.0.0).
+[`v2.3.0`](https://github.com/Health-Flare/brand/releases/tag/v2.3.0).
 
 - `marks/` — `<product>-mark-<size>-<colour>.svg` for both products, all three
   optical sizes × four colours, for the site's different colour schemes
@@ -18,5 +18,5 @@ Not included (mobile-OS concerns the site doesn't have): `-dark` and
 `-android-monochrome` app icon variants.
 
 Read the full rules — optical sizes, clear space, colour contrast, lockups,
-do/don't — in [`brand-guidelines.md`](https://github.com/Health-Flare/brand/blob/v2.0.0/brand-guidelines.md)
+do/don't — in [`brand-guidelines.md`](https://github.com/Health-Flare/brand/blob/v2.3.0/brand-guidelines.md)
 before restyling any page.

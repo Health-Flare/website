@@ -1,0 +1,27 @@
+{
+  "name": "Inner Flare",
+  "short_name": "Inner Flare",
+  "start_url": "/inner-flare/",
+  "scope": "/inner-flare/",
+  "display": "browser",
+  "theme_color": "#D2546E",
+  "background_color": "#FBF7F2",
+  "icons": [
+    {
+      "src": "/assets/favicon/innerflare-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/favicon/innerflare-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/favicon/innerflare-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
