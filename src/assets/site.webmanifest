@@ -1,0 +1,27 @@
+{
+  "name": "Health Flare",
+  "short_name": "Health Flare",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "theme_color": "#E0694E",
+  "background_color": "#FBF7F2",
+  "icons": [
+    {
+      "src": "/assets/favicon/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/favicon/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/favicon/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

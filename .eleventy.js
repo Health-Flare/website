@@ -20,6 +20,8 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ "src/privacy.html": "privacy.html" });
   eleventyConfig.addPassthroughCopy({ "src/404.html": "404.html" });
   eleventyConfig.addPassthroughCopy({ "src/robots.txt": "robots.txt" });
+  // Browsers and feed readers ask for /favicon.ico without being told to.
+  eleventyConfig.addPassthroughCopy({ "src/assets/favicon/favicon.ico": "favicon.ico" });
   eleventyConfig.addPassthroughCopy({
     "src/inner-flare/index.html": "inner-flare/index.html",
   });

@@ -9,7 +9,7 @@ import { expect } from '@playwright/test';
 const DEPLOY_YAML_PATH = '.github/workflows/deploy.yml';
 const SECRET_LITERAL_PATTERN = /(password|token|secret|api[_-]?key)\s*:\s*['"]?[A-Za-z0-9/+=_-]{8,}/i;
 const ALLOWED_EXTENSIONS = new Set([
-  '.html', '.css', '.js', '.mjs', '.json',
+  '.html', '.css', '.js', '.mjs', '.json', '.webmanifest',
   '.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif', '.ico',
   '.woff', '.woff2', '.ttf', '.otf',
   '.mp4',
@@ -40,7 +40,7 @@ When('the build process completes', function () {
   this.distFiles = walk('dist');
 });
 
-Then('the output directory contains only HTML, CSS, JavaScript, image, video, and font files, plus sitemap.xml and robots.txt', function () {
+Then('the output directory contains only HTML, CSS, JavaScript, image, video, font, and web manifest files, plus sitemap.xml and robots.txt', function () {
   const disallowed = this.distFiles.filter(
     (f) => !ALLOWED_EXTENSIONS.has(extname(f).toLowerCase()) && !ALLOWED_ROOT_FILES.has(f)
   );
