@@ -33,8 +33,8 @@
         "requestId": "29e45f17-16ff-41ff-87a4-f531c212cff1"
       },
       "android": {
-        "totalUserInstalls": 21,
-        "asOf": "2026-12-19",
+        "totalUserInstalls": 22,
+        "asOf": "2026-12-21",
         "androidMetric": "summed-daily-device-installs",
         "months": {
           "202608": {
@@ -58,9 +58,9 @@
             "asOf": "2026-11-30"
           },
           "202612": {
-            "dailySum": 0,
+            "dailySum": 1,
             "cumulative": 0,
-            "asOf": "2026-12-19"
+            "asOf": "2026-12-21"
           }
         }
       }
@@ -123,6 +123,10 @@
           "2026-12-21": {
             "count": 4,
             "processingDate": "2026-12-23"
+          },
+          "2026-12-24": {
+            "count": 2,
+            "processingDate": "2026-12-25"
           }
         },
         "processedInstances": [
@@ -143,13 +147,14 @@
           "0ea03fc1-24c4-4e79-bbfe-fec9b36b6d21",
           "4f4c36f7-aec1-4626-b2ce-5b4ec97a0115",
           "744cd708-1a88-471c-9ec5-da07e06d870d",
-          "6a973df9-ae14-47f1-b52f-1bdc62b3b1f0"
+          "6a973df9-ae14-47f1-b52f-1bdc62b3b1f0",
+          "a2188cc5-c45a-4087-9994-c6f6b95254e3"
         ],
         "requestId": "14f34f01-2b43-4497-bbaf-104b57037cc9"
       },
       "android": {
-        "totalUserInstalls": 16,
-        "asOf": "2026-12-19",
+        "totalUserInstalls": 19,
+        "asOf": "2026-12-21",
         "androidMetric": "summed-daily-device-installs",
         "months": {
           "202609": {
@@ -168,9 +173,9 @@
             "asOf": "2026-11-30"
           },
           "202612": {
-            "dailySum": 5,
+            "dailySum": 8,
             "cumulative": 0,
-            "asOf": "2026-12-19"
+            "asOf": "2026-12-21"
           }
         }
       }
