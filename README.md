@@ -2,7 +2,7 @@
 
 **A privacy-first health tracking app for children with complex or chronic conditions.**
 
-HealthFlare helps families track symptoms, identify triggers, and share meaningful data with healthcare providers — without sending a single byte of personal information to a server.
+HealthFlare helps families track symptoms, identify triggers, and share meaningful data with healthcare providers, with no account and no server of ours.
 
 ---
 
@@ -16,7 +16,7 @@ HealthFlare was built from personal experience to solve this problem; designed t
 
 ## Core Principles
 
-**Privacy by design.** All data lives on-device, encrypted using platform secure enclaves (Android StrongBox / iOS Secure Enclave). There are no accounts, no servers, and no analytics. Your family's health data is yours.
+**Privacy by design.** Records are stored on your phone and included in the phone's own backup (iCloud or Google). There are no accounts, no servers of ours, and no analytics. If you turn on weather, an approximate location is sent to Open-Meteo to look it up. The [privacy policy](https://healthflare.org/privacy) has the details.
 
 **Pattern recognition, not just logging.** HealthFlare goes beyond journaling. The app identifies temporal and relational patterns — symptom cycles, clustering, treatment efficacy — to surface insights that are hard to spot manually.
 
@@ -31,13 +31,14 @@ HealthFlare was built from personal experience to solve this problem; designed t
 | Layer | Technology |
 |---|---|
 | Mobile | Flutter (iOS & Android) |
-| Storage | On-device encrypted local database |
-| Key management | Android Keystore / iOS Secure Enclave |
+| Storage | On-device database, protected by the phone's own storage encryption |
 | Design | Fraunces + DM Sans, warm amber/coral palette |
 
 ---
 
 ## Working on this website locally
+
+Changing something? [AGENTS.md](AGENTS.md) has the rules and the checks, for people and coding agents.
 
 This repository (the marketing site and blog) is a static site built with
 [Eleventy](https://www.11ty.dev/). The hand-written marketing pages
