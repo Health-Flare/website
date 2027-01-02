@@ -18,6 +18,10 @@
           "2026-12-22": {
             "count": 1,
             "processingDate": "2026-12-24"
+          },
+          "2027-01-01": {
+            "count": 1,
+            "processingDate": "2027-01-02"
           }
         },
         "processedInstances": [
@@ -28,13 +32,14 @@
           "18ea9cc8-1794-49fb-9ad0-c0cdad55a339",
           "ce37d685-8d12-4262-8785-6af2e3c76874",
           "6419cd2c-4f72-4dce-a1a9-51d208d539a5",
-          "82eab519-0996-479b-9c90-52929281b48d"
+          "82eab519-0996-479b-9c90-52929281b48d",
+          "b593566a-03e8-4909-8fcd-2cd29215a67e"
         ],
         "requestId": "29e45f17-16ff-41ff-87a4-f531c212cff1"
       },
       "android": {
         "totalUserInstalls": 23,
-        "asOf": "2026-12-28",
+        "asOf": "2026-12-29",
         "androidMetric": "summed-daily-device-installs",
         "months": {
           "202608": {
@@ -60,7 +65,7 @@
           "202612": {
             "dailySum": 2,
             "cumulative": 0,
-            "asOf": "2026-12-28"
+            "asOf": "2026-12-29"
           }
         }
       }
@@ -154,7 +159,11 @@
           },
           "2026-12-31": {
             "count": 3,
-            "processingDate": "2027-01-01"
+            "processingDate": "2027-01-02"
+          },
+          "2027-01-01": {
+            "count": 6,
+            "processingDate": "2027-01-02"
           }
         },
         "processedInstances": [
@@ -183,13 +192,14 @@
           "f2201ca5-af55-4858-a52c-c5ff6c52cf17",
           "69eee479-242c-494f-9814-95fbe7133c81",
           "7b350052-4e17-4162-aa9d-a7a71100af89",
-          "cfeb418f-e551-46de-99de-cb385245bba5"
+          "cfeb418f-e551-46de-99de-cb385245bba5",
+          "c7a8bb8e-045b-48e6-9d0a-cff8fed329cb"
         ],
         "requestId": "14f34f01-2b43-4497-bbaf-104b57037cc9"
       },
       "android": {
-        "totalUserInstalls": 29,
-        "asOf": "2026-12-28",
+        "totalUserInstalls": 32,
+        "asOf": "2026-12-29",
         "androidMetric": "summed-daily-device-installs",
         "months": {
           "202609": {
@@ -208,9 +218,9 @@
             "asOf": "2026-11-30"
           },
           "202612": {
-            "dailySum": 18,
+            "dailySum": 21,
             "cumulative": 0,
-            "asOf": "2026-12-28"
+            "asOf": "2026-12-29"
           }
         }
       }

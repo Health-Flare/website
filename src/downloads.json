@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2027-01-01T18:21:37.958Z",
+  "generatedAt": "2027-01-02T16:58:35.298Z",
   "apps": {
     "healthflare": {
       "name": "Health Flare",
-      "ios": 5,
+      "ios": 6,
       "android": 23
     },
     "inner-flare": {
       "name": "Inner Flare",
-      "ios": 55,
-      "android": 29
+      "ios": 61,
+      "android": 32
     }
   },
   "source": "App Store Connect and Google Play Console reporting. The apps themselves collect nothing."
